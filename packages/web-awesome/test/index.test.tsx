@@ -125,7 +125,12 @@ const selectEnvironment = async (envId: string) => {
   await waitFor(() => expect(fetchPieChartDataMock).toHaveBeenLastCalledWith(envId));
 };
 
+const queryInitialLoader = () => document.getElementById("allure-app-loader");
+
 describe("App", () => {
+  let initialLoaderWhilePending: HTMLElement | null = null;
+  let initialLoaderAfterContent: HTMLElement | null = null;
+
   // index.tsx renders the app on import, so the module is imported once and the
   // environment switching scenarios run against the same mounted app.
   beforeAll(async () => {
@@ -143,7 +148,7 @@ describe("App", () => {
       })),
     );
 
-    document.body.innerHTML = '<div id="app"></div>';
+    document.body.innerHTML = '<div id="allure-app-loader"></div><div id="app"></div>';
 
     currentEnvironment.value = "";
     environmentsStore.value = {
@@ -156,12 +161,34 @@ describe("App", () => {
     };
 
     vi.stubGlobal("allureReportOptions", { reportUuid: "report-1" });
+
+    // Hold the last prefetch request to observe the page while the report data is still loading.
+    let finishPrefetch = () => {};
+
+    fetchEnvStatsMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishPrefetch = resolve;
+        }),
+    );
+
     await import("@/index");
+    await waitFor(() => expect(fetchEnvStatsMock).toHaveBeenCalled());
+
+    initialLoaderWhilePending = queryInitialLoader();
+    finishPrefetch();
 
     await waitFor(() => {
       expect(screen.queryByTestId("loader")).not.toBeInTheDocument();
     });
+
+    initialLoaderAfterContent = queryInitialLoader();
   }, 30_000);
+
+  it("should keep the initial loader until the report content is mounted", () => {
+    expect(initialLoaderWhilePending).toBeInstanceOf(HTMLElement);
+    expect(initialLoaderAfterContent).toBeNull();
+  });
 
   it("should fetch env-scoped data when an environment is selected", async () => {
     await selectEnvironment("");

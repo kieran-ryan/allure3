@@ -122,6 +122,10 @@ const App = () => {
 
   useLayoutEffect(() => {
     if (prefetched) {
+      // Remove the HTML loader in the same frame the content is mounted. Large reports take a while
+      // to fetch and render, and removing it any earlier leaves the page blank until they are done.
+      removeInitialLoader();
+
       return effect(resolveReportLanding);
     }
   }, [prefetched]);
@@ -160,9 +164,6 @@ const App = () => {
   };
 
   useEffect(() => {
-    // Hand control over to the app-level Loader immediately: if prefetchData never
-    // settles (hangs rather than rejects), the fixed HTML loader must not stay on top forever.
-    removeInitialLoader();
     initialLoad = prefetchData();
   }, []);
 
