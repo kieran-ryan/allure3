@@ -122,10 +122,6 @@ const App = () => {
 
   useLayoutEffect(() => {
     if (prefetched) {
-      // Remove the HTML loader in the same frame the content is mounted. Large reports take a while
-      // to fetch and render, and removing it any earlier leaves the page blank until they are done.
-      removeInitialLoader();
-
       return effect(resolveReportLanding);
     }
   }, [prefetched]);
@@ -160,6 +156,10 @@ const App = () => {
       // Choose the initial route before mounting any report view.
       resolveReportLanding();
       setPrefetched(true);
+      // Keep the HTML loader until the content is mounted: large reports take a while to fetch and
+      // render, and the page would stay blank meanwhile. The content renders before the next frame,
+      // and a frame callback runs even if a component throws, so the loader can't cover the report.
+      requestAnimationFrame(removeInitialLoader);
     }
   };
 

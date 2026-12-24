@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/preact";
 import { epic, feature, label, story } from "allure-js-commons";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 beforeEach(async () => {
   await epic("coverage");
@@ -129,7 +129,6 @@ const queryInitialLoader = () => document.getElementById("allure-app-loader");
 
 describe("App", () => {
   let initialLoaderWhilePending: HTMLElement | null = null;
-  let initialLoaderAfterContent: HTMLElement | null = null;
 
   // index.tsx renders the app on import, so the module is imported once and the
   // environment switching scenarios run against the same mounted app.
@@ -181,13 +180,11 @@ describe("App", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("loader")).not.toBeInTheDocument();
     });
-
-    initialLoaderAfterContent = queryInitialLoader();
   }, 30_000);
 
-  it("should keep the initial loader until the report content is mounted", () => {
+  it("should keep the initial loader until the report content is mounted", async () => {
     expect(initialLoaderWhilePending).toBeInstanceOf(HTMLElement);
-    expect(initialLoaderAfterContent).toBeNull();
+    await waitFor(() => expect(queryInitialLoader()).toBeNull());
   });
 
   it("should fetch env-scoped data when an environment is selected", async () => {
@@ -493,5 +490,57 @@ describe("App", () => {
     expect(fetchEnvTreesDataMock).toHaveBeenCalledWith(["env-1"], { force: true });
     expect(fetchCategoriesDataMock).toHaveBeenCalledWith("env-1", { force: true });
     expect(fetchResolutionCategoriesDataMock).toHaveBeenCalledWith("env-1", { force: true });
+  });
+});
+
+describe("App with a broken component", () => {
+  afterEach(() => {
+    vi.doUnmock("@/components/Footer");
+    vi.resetModules();
+  });
+
+  it("should remove the initial loader when a component throws in a layout effect", async () => {
+    // A throwing layout effect makes Preact drop the remaining ones, including those of the App itself.
+    const brokenEffect = vi.fn(() => {
+      throw new Error("broken footer");
+    });
+
+    vi.resetModules();
+    vi.doMock("@/components/Footer", async () => {
+      const { useLayoutEffect } = await import("preact/hooks");
+
+      return {
+        Footer: () => {
+          useLayoutEffect(brokenEffect, []);
+
+          return <footer data-testid="broken-footer" />;
+        },
+      };
+    });
+    fetchEnvStatsMock.mockClear();
+    document.body.innerHTML = '<div id="allure-app-loader"></div><div id="app"></div>';
+
+    let finishPrefetch = () => {};
+
+    fetchEnvStatsMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishPrefetch = resolve;
+        }),
+    );
+
+    await import("@/index");
+    await waitFor(() => expect(fetchEnvStatsMock).toHaveBeenCalled());
+    expect(queryInitialLoader()).toBeInstanceOf(HTMLElement);
+
+    // act() contains the error, which would otherwise surface as an unhandled rejection.
+    await act(async () => {
+      finishPrefetch();
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    expect(brokenEffect).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("broken-footer")).toBeInTheDocument();
+    await waitFor(() => expect(queryInitialLoader()).toBeNull());
   });
 });
