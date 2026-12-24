@@ -306,7 +306,11 @@
     "expected": "Expected"
   },
   "errors": {
-    "missedAttachment": "Attachment not found"
+    "missedAttachment": "Attachment not found",
+    "sectionFailed": "This part of the report couldn't be displayed",
+    "sectionFailedHint": "The rest of the report should still work. Reload the page to try again.",
+    "reloadReport": "Reload",
+    "errorDetails": "Error details"
   },
   "sections": {
     "report": "Report",

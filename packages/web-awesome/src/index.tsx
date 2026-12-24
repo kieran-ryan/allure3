@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { ReportOptions } from "types";
 
 import "@/assets/scss/index.scss";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HotkeysProvider } from "@/components/HotkeysProvider";
@@ -205,13 +206,23 @@ const App = () => {
       {!prefetched && <Loader />}
       {prefetched && (
         <>
-          <HotkeysProvider />
+          <ErrorBoundary name="hotkeys" silent>
+            <HotkeysProvider />
+          </ErrorBoundary>
           <div className={styles.main}>
-            <Header className={className} />
+            <ErrorBoundary name="header" silent>
+              <Header className={className} />
+            </ErrorBoundary>
             <SectionSwitcher />
-            <Footer className={className} />
-            <ModalComponent />
-            <KeyboardShortcuts />
+            <ErrorBoundary name="footer" silent>
+              <Footer className={className} />
+            </ErrorBoundary>
+            <ErrorBoundary name="modal" silent>
+              <ModalComponent />
+            </ErrorBoundary>
+            <ErrorBoundary name="keyboard shortcuts" silent>
+              <KeyboardShortcuts />
+            </ErrorBoundary>
           </div>
         </>
       )}

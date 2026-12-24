@@ -2,6 +2,7 @@ import { Counter } from "@allurereport/web-components/core";
 import clsx from "clsx";
 import type { ComponentChildren } from "preact";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NavTab, NavTabs, NavTabsList } from "@/components/NavTabs";
 import { ReportBody } from "@/components/ReportBody";
 import { ReportCategories } from "@/components/ReportCategories";
@@ -135,7 +136,9 @@ const MainReport = () => {
               </NavTabsList>
             </div>
             <div className={styles["main-report-tabs-content"]}>
-              <Content />
+              <ErrorBoundary name={`${activeTab()} tab`} resetKey={`${activeTab()}|${env}`}>
+                <Content />
+              </ErrorBoundary>
             </div>
           </div>
         </NavTabs>

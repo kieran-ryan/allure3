@@ -3,11 +3,13 @@ import { computed } from "@preact/signals";
 import clsx from "clsx";
 import { useMemo, useRef } from "preact/hooks";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import MainReport from "@/components/MainReport";
 import SideBySide from "@/components/SideBySide";
 import TestResult from "@/components/TestResult";
 import { TestResultLoader } from "@/components/TestResultLoader";
 import { useI18n } from "@/stores";
+import { currentEnvironment } from "@/stores/env";
 import { isSplitMode } from "@/stores/layout";
 import { rootTabRoute, testResultRoute } from "@/stores/router";
 import { currentTrId } from "@/stores/testResult";
@@ -60,7 +62,18 @@ export const SplitLayout = () => {
 
   return (
     <div className={styles["side-by-side"]} data-testId={"split-layout"}>
-      <SideBySide left={leftSide} right={<TrView />} />
+      <SideBySide
+        left={
+          <ErrorBoundary name="test tree" resetKey={currentEnvironment.value}>
+            {leftSide}
+          </ErrorBoundary>
+        }
+        right={
+          <ErrorBoundary name="test result" resetKey={testResultId}>
+            <TrView />
+          </ErrorBoundary>
+        }
+      />
     </div>
   );
 };

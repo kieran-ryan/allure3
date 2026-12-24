@@ -1,0 +1,32 @@
+.section-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.section-error-details {
+  width: 100%;
+  font-size: 14px;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text-secondary);
+  }
+
+  pre {
+    margin-top: 12px;
+    padding: 12px;
+    max-height: 320px;
+    overflow: auto;
+    text-align: start;
+    font-size: 12px;
+    border-radius: 8px;
+    background: var(--color-bg-raised);
+  }
+}

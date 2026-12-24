@@ -2,8 +2,12 @@ import { PageLoader } from "@allurereport/web-components/core";
 import type { ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Report } from "@/components/Report";
+import { currentEnvironment } from "@/stores/env";
+import { layoutStore } from "@/stores/layout";
 import { currentSection } from "@/stores/sections";
+import { currentTrId } from "@/stores/testResult";
 
 import * as styles from "./styles.scss";
 
@@ -88,10 +92,14 @@ export const SectionSwitcher = () => {
   const section = VALID_SECTIONS.includes(currentSection.value as SectionName)
     ? (currentSection.value as SectionName)
     : "report";
+  // Let the user leave a broken view: opening another one renders the section again.
+  const view = [section, layoutStore.value, currentEnvironment.value, currentTrId.value].join("|");
 
   return (
     <div className={styles.layout}>
-      <LazySection section={section} />
+      <ErrorBoundary name={section} resetKey={view}>
+        <LazySection section={section} />
+      </ErrorBoundary>
     </div>
   );
 };
