@@ -159,6 +159,12 @@
     "all": "All"
   },
   "ui": {
+    "loadingTests": "Loading test results…",
+    "loadedSize": "{{ loaded }} of {{ total }} MB",
+    "preparingTests_one": "Preparing {{ total }} test…",
+    "preparingTests_other": "Preparing {{ total }} tests…",
+    "loadingStalled": "No data has arrived for a while. Check your connection or reload the page.",
+    "reloadReport": "Reload",
     "start": "Start",
     "stop": "Stop",
     "labels": "Labels",

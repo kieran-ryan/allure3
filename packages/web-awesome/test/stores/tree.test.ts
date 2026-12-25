@@ -124,6 +124,35 @@ it("refreshes cached totals and reloads inactive trees on the next selection", a
   expect(Object.keys(filteredTree.value)).toEqual(ids);
 });
 
+it("reports the loading progress and waits for onLoaded before storing the trees", async ({ onTestFinished }) => {
+  treeStore.value = { loading: false };
+
+  const painted = Promise.withResolvers<void>();
+  const onProgress = vi.fn();
+  const onLoaded = vi.fn(() => painted.promise);
+  const fetchData = vi.spyOn(reportData, "fetchReportJsonData").mockImplementation(async (_, params) => {
+    params?.onProgress?.(10);
+
+    return makeEnvTree("env");
+  });
+
+  onTestFinished(() => fetchData.mockRestore());
+
+  const loading = fetchEnvTreesData(["env-1", "env-2"], { onProgress, onLoaded });
+
+  await vi.waitFor(() => expect(onLoaded).toHaveBeenCalledTimes(1));
+  expect(onProgress.mock.calls).toEqual([
+    ["env-1", 10],
+    ["env-2", 10],
+  ]);
+  expect(treeStore.value).toEqual({ data: undefined, loading: true });
+
+  painted.resolve();
+  await loading;
+
+  expect(Object.keys(treeStore.value.data ?? {})).toEqual(["env-1", "env-2"]);
+});
+
 it.for(["success", "error"])("ignores an earlier tree %s after a live reload", async (outcome, { onTestFinished }) => {
   treeStore.value = { loading: false };
 

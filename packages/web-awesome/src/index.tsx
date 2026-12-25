@@ -16,6 +16,7 @@ import { HotkeysProvider } from "@/components/HotkeysProvider";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { ModalComponent } from "@/components/Modal";
 import { SectionSwitcher } from "@/components/SectionSwitcher";
+import { createInitialLoader } from "@/initialLoader";
 import { fetchEnvStats, fetchReportStats, getLocale, waitForI18next } from "@/stores";
 import { fetchCategoriesData } from "@/stores/categories";
 import { fetchPieChartData } from "@/stores/chart";
@@ -24,6 +25,7 @@ import { fetchEnvInfo } from "@/stores/envInfo";
 import { fetchGlobals } from "@/stores/globals";
 import { isLayoutLoading, layoutStore } from "@/stores/layout";
 import { fetchMetricsData } from "@/stores/metrics";
+import { reportStatsStore } from "@/stores/stats";
 import { cancelTestResultNav, fetchTestResult, fetchTestResultNav, refreshTestResultNav } from "@/stores/testResults";
 import { fetchEnvTreesData } from "@/stores/tree";
 
@@ -51,9 +53,7 @@ const Loader = () => {
 
 const isTestResultRoute = computed(() => testResultRoute.value.matches || !!rootTabRoute.value.params.testResultId);
 
-const removeInitialLoader = () => {
-  document.getElementById("allure-app-loader")?.remove();
-};
+const initialLoader = createInitialLoader();
 
 const getEnvironmentIds = () =>
   environmentsStore
@@ -127,6 +127,8 @@ const App = () => {
   }, [prefetched]);
 
   const prefetchData = async () => {
+    initialLoader.start();
+
     try {
       const fns = [
         ensureReportDataReady,
@@ -146,11 +148,22 @@ const App = () => {
       }
 
       await waitForI18next;
-      await Promise.all(fns.map((fn) => fn(currentEnvironment.value)));
+      await Promise.all(
+        fns.map(async (fn) => {
+          await fn(currentEnvironment.value);
+          initialLoader.touch();
+        }),
+      );
 
       const environmentIds = getEnvironmentIds();
 
-      await fetchEnvTreesData(currentEnvironment.value ? [currentEnvironment.value] : environmentIds);
+      const treeEnvironmentIds = currentEnvironment.value ? [currentEnvironment.value] : environmentIds;
+
+      await fetchEnvTreesData(treeEnvironmentIds, {
+        onProgress: initialLoader.showTreeProgress(getReportOptions<ReportOptions>()?.treeSizes, treeEnvironmentIds),
+        onLoaded: () => initialLoader.showPreparing(reportStatsStore.peek().data?.total ?? 0),
+      });
+      initialLoader.touch();
       await fetchEnvStats(environmentIds);
     } finally {
       // Choose the initial route before mounting any report view.
@@ -159,7 +172,7 @@ const App = () => {
       // Keep the HTML loader until the content is mounted: large reports take a while to fetch and
       // render, and the page would stay blank meanwhile. The content renders before the next frame,
       // and a frame callback runs even if a component throws, so the loader can't cover the report.
-      requestAnimationFrame(removeInitialLoader);
+      requestAnimationFrame(initialLoader.remove);
     }
   };
 

@@ -1515,6 +1515,31 @@ describe("plugin", () => {
       expect(reportOptions.git).toEqual({ commit: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567", branch: "main" });
     });
 
+    it.each([
+      { singleFile: false, listed: true },
+      { singleFile: true, listed: false },
+    ])("should list the test tree sizes to show the loading progress ($singleFile)", async ({ singleFile, listed }) => {
+      const addedFiles = new Map<string, Buffer>();
+      const reportFiles: ReportFiles = {
+        addFile: vi.fn(async (path: string, data: Buffer) => {
+          addedFiles.set(path, data);
+          return path;
+        }),
+      };
+      const testResult = { id: "tr-1", name: "passed test", status: "passed", labels: [] } as unknown as TestResult;
+      const plugin = new AwesomePlugin({ singleFile });
+
+      await plugin.start(makeSingleFileContext(reportFiles));
+      await plugin.done(makeSingleFileContext(reportFiles), makeSingleFileStore([testResult]));
+
+      const { treeSizes } = extractReportOptions(addedFiles.get("index.html")?.toString("utf-8") ?? "");
+      const treeFile = addedFiles.get("widgets/default/tree.json");
+
+      // The tree is a part of index.html in a single-file report, so there is nothing to download.
+      expect(treeSizes).toEqual(listed ? { default: treeFile?.byteLength } : {});
+      expect(treeFile === undefined).toBe(!listed);
+    });
+
     it("should not include git info in the report options when the report is not generated in a git repository", async () => {
       const addedFiles = new Map<string, Buffer>();
       const reportFiles: ReportFiles = {

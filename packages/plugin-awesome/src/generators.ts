@@ -343,7 +343,7 @@ export const generateTree = async (
 ) => {
   const tree = generateTreeData(labels, tests, options);
 
-  await writer.writeWidget(treeFilename, tree);
+  return writer.writeWidget(treeFilename, tree);
 };
 
 const generateTreeData = (
@@ -801,6 +801,7 @@ export const generateStaticFiles = async (
     executor?: ReportExecutorInfo;
     runSummary?: ReportRunSummary;
     runSummaryByEnv?: Record<string, ReportRunSummary>;
+    treeSizes?: Record<string, number>;
   },
 ) => {
   const {
@@ -893,6 +894,7 @@ export const generateStaticFiles = async (
     stepTreeExpansion,
     defaultSortBy,
     overviewHref,
+    treeSizes: payload.treeSizes,
   };
 
   try {

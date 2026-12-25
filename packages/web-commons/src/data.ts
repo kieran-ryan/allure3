@@ -128,7 +128,35 @@ export class ReportFetchError extends Error {
 
 export const errorMessageFromUnknown = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-export const fetchReportJsonData = async <T>(path: string, params?: { bustCache: boolean; signal?: AbortSignal }) => {
+const trackProgress = (response: Response, onProgress: (loadedBytes: number) => void) => {
+  if (!response.body) {
+    return response;
+  }
+
+  let loadedBytes = 0;
+  const counter = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform: (chunk, controller) => {
+      loadedBytes += chunk.byteLength;
+      onProgress(loadedBytes);
+      controller.enqueue(chunk);
+    },
+  });
+
+  return new Response(response.body.pipeThrough(counter), { headers: response.headers });
+};
+
+export const fetchReportJsonData = async <T>(
+  path: string,
+  params?: {
+    bustCache: boolean;
+    signal?: AbortSignal;
+    /**
+     * Receives the size of the loaded part, after the transfer compression is removed.
+     * Never called for a single-file report, as its data is already there.
+     */
+    onProgress?: (loadedBytes: number) => void;
+  },
+) => {
   let source: ReportDataSource;
 
   try {
@@ -148,7 +176,9 @@ export const fetchReportJsonData = async <T>(path: string, params?: { bustCache:
     throw new ReportFetchError(`Failed to fetch ${source.url}, response status: ${res.status}`, res);
   }
 
-  const data = res.json();
+  const data = (
+    params?.onProgress && !globalThis.allureReportData ? trackProgress(res, params.onProgress) : res
+  ).json();
 
   return data as T;
 };

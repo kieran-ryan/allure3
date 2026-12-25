@@ -14,7 +14,8 @@ export interface ReportFile {
 export interface AwesomeDataWriter {
   writeData(fileName: string, data: any): Promise<void>;
 
-  writeWidget(fileName: string, data: any): Promise<void>;
+  /** Resolves with the size of the written file in bytes when the writer knows it. */
+  writeWidget(fileName: string, data: any): Promise<number | void>;
 
   writeTestCase(test: ReportTestResult): Promise<void>;
 
@@ -132,8 +133,12 @@ export class ReportFileDataWriter implements AwesomeDataWriter {
     await this.reportFiles.addFile(joinPosixPath("data", fileName), Buffer.from(JSON.stringify(data), "utf-8"));
   }
 
-  async writeWidget(fileName: string, data: any): Promise<void> {
-    await this.reportFiles.addFile(joinPosixPath("widgets", fileName), Buffer.from(JSON.stringify(data), "utf-8"));
+  async writeWidget(fileName: string, data: any): Promise<number> {
+    const content = Buffer.from(JSON.stringify(data), "utf-8");
+
+    await this.reportFiles.addFile(joinPosixPath("widgets", fileName), content);
+
+    return content.byteLength;
   }
 
   async writeAttachment(source: string, file: ResultFile): Promise<void> {

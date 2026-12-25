@@ -128,3 +128,46 @@ describe("fetchReportJsonData", () => {
     expect(result.tags).toEqual(["smoke"]);
   });
 });
+
+describe("fetchReportJsonData progress", () => {
+  const tree = { name: "résultat ✓", leaves: Array.from({ length: 50 }, (_, i) => `leaf-${i}`) };
+  const bytes = new TextEncoder().encode(JSON.stringify(tree));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (globalThis as any).allureReportDataReady;
+    delete (globalThis as any).allureReportData;
+  });
+
+  it("should report the loaded size after every chunk and keep the data intact", async () => {
+    const onProgress = vi.fn();
+    const body = new ReadableStream({
+      start: (controller) => {
+        controller.enqueue(bytes.slice(0, 7));
+        controller.enqueue(bytes.slice(7));
+        controller.close();
+      },
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body)));
+
+    await expect(fetchReportJsonData("widgets/default/tree.json", { bustCache: true, onProgress })).resolves.toEqual(
+      tree,
+    );
+    expect(onProgress.mock.calls).toEqual([[7], [bytes.byteLength]]);
+  });
+
+  it("should not report progress for data embedded in a single-file report", async () => {
+    const onProgress = vi.fn();
+
+    Object.assign(globalThis, {
+      allureReportDataReady: true,
+      allureReportData: { "widgets/default/tree.json": Buffer.from(bytes).toString("base64") },
+    });
+
+    await expect(fetchReportJsonData("widgets/default/tree.json", { bustCache: true, onProgress })).resolves.toEqual(
+      tree,
+    );
+    expect(onProgress).not.toHaveBeenCalled();
+  });
+});

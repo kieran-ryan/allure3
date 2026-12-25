@@ -77,6 +77,8 @@ export type ReportOptions = {
   stepTreeExpansion?: StepTreeExpansion;
   defaultSortBy?: string;
   overviewHref?: string;
+  /** Size of the test tree file of each environment in bytes, to show the loading progress. */
+  treeSizes?: Record<string, number>;
 };
 
 export type ReportFixtureResult = Omit<

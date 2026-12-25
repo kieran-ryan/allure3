@@ -25,7 +25,7 @@ export type TimelineOptions = {
 };
 
 type TimelineWriter = {
-  writeWidget(fileName: string, data: any): Promise<void>;
+  writeWidget(fileName: string, data: any): Promise<unknown>;
 };
 
 const DEFAULT_MIN_DURATION = 1;

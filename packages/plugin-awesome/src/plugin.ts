@@ -327,6 +327,8 @@ export class AwesomePlugin implements Plugin {
 
     const convertedTrsById = new Map(convertedTrs.map((tr) => [tr.id, tr] as const));
 
+    const treeSizes: Record<string, number> = {};
+
     await measure("environmentsOutput", async () => {
       for (const reportEnvironment of environments) {
         const environmentIdValidation = validateEnvironmentId(reportEnvironment.id);
@@ -342,7 +344,7 @@ export class AwesomePlugin implements Plugin {
           .map((tr) => convertedTrsById.get(tr.id))
           .filter((tr): tr is (typeof convertedTrs)[number] => Boolean(tr));
 
-        await generateTree(
+        const treeSize = await generateTree(
           this.#writer!,
           joinPosixPath(reportEnvironment.id, "tree.json"),
           treeLabels,
@@ -351,6 +353,11 @@ export class AwesomePlugin implements Plugin {
             appendTitlePath,
           },
         );
+
+        if (treeSize) {
+          treeSizes[reportEnvironment.id] = treeSize;
+        }
+
         await generateNav(this.#writer!, envConvertedTrs, joinPosixPath(reportEnvironment.id, "nav.json"));
         await generateSearchIndex(
           this.#writer!,
@@ -425,6 +432,7 @@ export class AwesomePlugin implements Plugin {
         reportUuid: context.reportUuid,
         reportName: context.reportName,
         overviewHref: context.overviewHref,
+        treeSizes,
         ci: context.ci,
         git: collectGitHead(),
         executor,

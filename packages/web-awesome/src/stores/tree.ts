@@ -104,7 +104,15 @@ export const setTreeOpened = (id: string, shouldBeOpened: boolean, openedByDefau
 
 let latestTreeRequest = 0;
 
-export const fetchEnvTreesData = async (envs: string[], options?: { force?: boolean }) => {
+export const fetchEnvTreesData = async (
+  envs: string[],
+  options?: {
+    force?: boolean;
+    onProgress?: (env: string, loadedBytes: number) => void;
+    /** Awaited before the trees are stored, as storing them starts loading the search indexes. */
+    onLoaded?: () => Promise<void>;
+  },
+) => {
   const requestId = ++latestTreeRequest;
   const previous = treeStore.peek();
   const cached = options?.force ? undefined : previous.data;
@@ -127,7 +135,10 @@ export const fetchEnvTreesData = async (envs: string[], options?: { force?: bool
   try {
     const data = await Promise.all(
       envsToFetch.map(async (env) => {
-        const tree = await fetchReportJsonData<ReportTree>(`widgets/${env}/tree.json`, { bustCache: true });
+        const tree = await fetchReportJsonData<ReportTree>(`widgets/${env}/tree.json`, {
+          bustCache: true,
+          onProgress: options?.onProgress && ((loadedBytes) => options.onProgress?.(env, loadedBytes)),
+        });
 
         // Older reports have no resolutionStatus field for the Results filters.
         for (const leaf of Object.values(tree.leavesById ?? {})) {
@@ -141,6 +152,8 @@ export const fetchEnvTreesData = async (envs: string[], options?: { force?: bool
         return tree;
       }),
     );
+
+    await options?.onLoaded?.();
 
     if (requestId !== latestTreeRequest) {
       return;
