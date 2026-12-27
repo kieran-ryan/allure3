@@ -1,7 +1,7 @@
 import { proseStyles, resolveCssVarDeclarations, sanitizeIframeHtml, themeStore } from "@allurereport/web-commons";
 import MarkdownIt from "markdown-it";
 import type { FunctionalComponent } from "preact";
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { getIframeContentHeight } from "./iframe";
 
@@ -9,12 +9,15 @@ import styles from "./styles.scss";
 
 const md = new MarkdownIt();
 
+const DEFAULT_IFRAME_HEIGHT = 150;
+
 export type MarkdownAttachmentPreviewProps = {
   attachment: { text: string };
 };
 
 export const MarkdownPreview: FunctionalComponent<MarkdownAttachmentPreviewProps> = ({ attachment }) => {
   const [height, setHeight] = useState(0);
+  const observerRef = useRef<ResizeObserver | null>(null);
   const currentTheme = themeStore.value.current;
 
   const rawText = attachment.text ?? "";
@@ -43,8 +46,23 @@ export const MarkdownPreview: FunctionalComponent<MarkdownAttachmentPreviewProps
 
   const handleLoad = (e: Event) => {
     const iframe = e.currentTarget as HTMLIFrameElement;
-    setHeight(getIframeContentHeight(iframe));
+    const body = iframe.contentDocument?.body;
+    const loadedHeight = getIframeContentHeight(iframe);
+
+    setHeight(loadedHeight);
+    observerRef.current?.disconnect();
+
+    // Long content keeps the height it loaded with. Short content can wrap onto more lines when the report
+    // gets narrower, so let it grow back up to the default iframe height.
+    if (body && loadedHeight < DEFAULT_IFRAME_HEIGHT && typeof ResizeObserver !== "undefined") {
+      observerRef.current = new ResizeObserver(() =>
+        setHeight(Math.min(getIframeContentHeight(iframe), DEFAULT_IFRAME_HEIGHT)),
+      );
+      observerRef.current.observe(body);
+    }
   };
+
+  useEffect(() => () => observerRef.current?.disconnect(), []);
 
   if (!sanitized) {
     return null;
