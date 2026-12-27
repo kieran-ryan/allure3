@@ -285,6 +285,28 @@
   display: none !important;
 }
 
+.attachment-preview {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.attachment-preview-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// Takes its own column so that it never covers the rendered content, which can be a single line high.
+.attachment-preview-actions {
+  align-self: flex-start;
+  flex: none;
+  margin: 8px 8px 0 0;
+  position: sticky;
+  top: 8px;
+}
+
 .html-attachment-preview {
   padding: 0 16px;
   flex: 1;

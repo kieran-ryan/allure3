@@ -1,15 +1,7 @@
-import {
-  ansiSemanticColors,
-  ansiToHTML,
-  copyToClipboard,
-  isAnsi,
-  normalizeAnsiForegroundColors,
-} from "@allurereport/web-commons";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { ansiSemanticColors, ansiToHTML, isAnsi, normalizeAnsiForegroundColors } from "@allurereport/web-commons";
+import { useMemo } from "preact/hooks";
 
-import { IconButton } from "../Button";
-import { allureIcons } from "../SvgIcon";
-import { TooltipWrapper } from "../Tooltip";
+import { AttachmentCopyButton } from "./AttachmentCopyButton";
 import type { AttachmentProps } from "./model";
 import { Prism } from "./prism-setup.js";
 
@@ -116,39 +108,7 @@ export const AttachmentCode = (props: AttachmentProps & { highlight?: boolean })
     () => (highlight ? highlightCode(rawText, prismLang) : null),
     [highlight, rawText, prismLang],
   );
-  const canCopy = rawText.length > 0;
-  const copyLabel = i18n?.("clipboard") ?? "Copy to clipboard";
-  const copiedLabel = i18n?.("clipboardSuccess") ?? "Successfully copied";
-  const copyErrorLabel =
-    i18n?.("clipboardError") ??
-    "Can not copy value to clipboard. Seems like this feature is not supported for your browser";
-  const [copyTooltip, setCopyTooltip] = useState(copyLabel);
-
-  useEffect(() => {
-    setCopyTooltip(copyLabel);
-  }, [copyLabel, rawText]);
-
-  const copyAction = canCopy && (
-    <div
-      className={styles["attachment-code-actions"]}
-      role="presentation"
-      onClick={(e: MouseEvent) => e.stopPropagation()}
-      onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
-      onMouseLeave={() => setCopyTooltip(copyLabel)}
-    >
-      <TooltipWrapper tooltipText={copyTooltip}>
-        <IconButton
-          style="ghost"
-          size="s"
-          iconSize="s"
-          icon={allureIcons.lineGeneralCopy3}
-          onClick={async () => {
-            setCopyTooltip((await copyToClipboard(rawText)) ? copiedLabel : copyErrorLabel);
-          }}
-        />
-      </TooltipWrapper>
-    </div>
-  );
+  const copyAction = <AttachmentCopyButton text={rawText} className={styles["attachment-code-actions"]} i18n={i18n} />;
 
   if (isAnsi(rawText) && rawText.length > 0 && highlight) {
     const sanitizedHtml = ansiToHTML(normalizeAnsiForegroundColors(rawText), {

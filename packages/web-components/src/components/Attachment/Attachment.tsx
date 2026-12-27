@@ -9,6 +9,7 @@ import { IconButton } from "../Button";
 import { EmptyView } from "../EmptyView";
 import { LazyComponent, type ComponentLoader } from "../LazyComponent";
 import { allureIcons } from "../SvgIcon";
+import { AttachmentCopyButton } from "./AttachmentCopyButton";
 import { AttachmentImage } from "./AttachmentImage";
 import { AttachmentVideo } from "./AttachmentVideo";
 import type { AttachmentProps, I18nProp } from "./model";
@@ -191,14 +192,23 @@ export const Attachment = (props: AttachmentTestStepResultProps) => {
           {source}
         </div>
         <div className={styles.attachmentViewPane} hidden={!showPreview}>
-          <LazyComponent
-            key={viewerKey}
-            loader={previewLoader}
-            componentProps={{ attachment: previewAttachment }}
-            fallback={fallback}
-            errorMessage={errorMessage}
-            retryLabel={retryLabel}
-          />
+          <div className={styles["attachment-preview"]}>
+            <div className={styles["attachment-preview-content"]}>
+              <LazyComponent
+                key={viewerKey}
+                loader={previewLoader}
+                componentProps={{ attachment: previewAttachment }}
+                fallback={fallback}
+                errorMessage={errorMessage}
+                retryLabel={retryLabel}
+              />
+            </div>
+            <AttachmentCopyButton
+              text={previewAttachment.text ?? ""}
+              className={styles["attachment-preview-actions"]}
+              i18n={i18n?.controls}
+            />
+          </div>
         </div>
       </div>
     );
