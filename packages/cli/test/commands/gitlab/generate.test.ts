@@ -1,4 +1,6 @@
 import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PassThrough } from "node:stream";
 
@@ -417,5 +419,61 @@ describe("gitlab command", () => {
     expect(generate).toHaveBeenCalledOnce();
     expect(existsSync).toHaveBeenCalledWith(join(baseConfig.output, "index.html"));
     expect(upsertGitlabJobNote).not.toHaveBeenCalled();
+  });
+
+  describe("report link for the GitLab job page", () => {
+    let directory: string;
+
+    beforeEach(async () => {
+      directory = await mkdtemp(join(tmpdir(), "allure-gitlab-"));
+    });
+
+    afterEach(async () => {
+      await rm(directory, { recursive: true, force: true });
+    });
+
+    const readAnnotations = async (path: string) => JSON.parse(await readFile(path, "utf-8"));
+
+    it("writes an external link named after the report without an API token", async () => {
+      const path = join(directory, "nested", "annotations.json");
+      vi.mocked(readConfig).mockResolvedValueOnce({ ...baseConfig, name: "Nightly" } as never);
+
+      await expect(runCommand(["--annotations-path", path])).resolves.toBe(0);
+
+      await expect(readAnnotations(path)).resolves.toEqual({
+        allure_report: [{ external_link: { label: "Nightly", url: `${artifactBaseUrl}/allure-report/index.html` } }],
+      });
+      expect(upsertGitlabJobNote).not.toHaveBeenCalled();
+    });
+
+    it("writes the link when the quality gate fails", async () => {
+      const path = join(directory, "annotations.json");
+      vi.mocked(generate).mockResolvedValueOnce({ summary, exitCode: 1 });
+
+      await expect(runCommand(["--annotations-path", path])).resolves.toBe(1);
+
+      await expect(readAnnotations(path)).resolves.toHaveProperty("allure_report");
+    });
+
+    it("does not write the link when the report entry point is absent", async () => {
+      const path = join(directory, "annotations.json");
+      vi.mocked(existsSync).mockReturnValue(false);
+
+      await expect(runCommand(["--annotations-path", path])).resolves.toBe(0);
+
+      await expect(readFile(path)).rejects.toThrow("ENOENT");
+    });
+
+    it("still posts the summary comment when the link can't be written", async () => {
+      const file = join(directory, "file");
+      await writeFile(file, "");
+
+      await expect(
+        runCommand(["--annotations-path", join(file, "annotations.json"), "--gitlab-token", "token"]),
+      ).resolves.toBe(0);
+
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("failed to write report link"));
+      expect(upsertGitlabJobNote).toHaveBeenCalledOnce();
+    });
   });
 });

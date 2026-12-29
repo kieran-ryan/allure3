@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { cwd as processCwd } from "node:process";
 
 import { restoreGitlabHistory, upsertGitlabJobNote, detect, GitlabCiDescriptor } from "@allurereport/ci";
@@ -52,6 +53,15 @@ const reportBaseUrl = (historyBaseUrl: string | undefined, output: string): stri
   return historyBaseUrl || `${gitlab.jobArtifactsUrlBase}/${output}`;
 };
 
+/**
+ * Writes a GitLab annotations report, which adds an external link to the job page.
+ * @see https://docs.gitlab.com/ci/yaml/artifacts_reports/#artifactsreportsannotations
+ */
+const writeJobAnnotations = async (path: string, label: string, reportUrl: string): Promise<void> => {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify({ allure_report: [{ external_link: { label, url: reportUrl } }] }, null, 2));
+};
+
 export class GitlabGenerateCommand extends Command {
   static paths = [["gitlab"]];
 
@@ -62,7 +72,13 @@ export class GitlabGenerateCommand extends Command {
       "This command generates a report from the provided Allure Results directories. When api access token is configured, " +
       "integration will post summary as comment for merge request pipelines and attempt to lookup history file from previously executed job ." +
       "This integration is designed to be executed from within GitLab CI job.",
-    examples: [["gitlab ./allure-results", "Generate a report from the ./allure-results directory"]],
+    examples: [
+      ["gitlab ./allure-results", "Generate a report from the ./allure-results directory"],
+      [
+        "gitlab --annotations-path allure-annotations.json ./allure-results",
+        "Generate a report and write a link to it for the GitLab job page",
+      ],
+    ],
   });
 
   resultsDir = Option.Rest({
@@ -103,6 +119,12 @@ export class GitlabGenerateCommand extends Command {
   summaryComment = Option.Boolean("--summary-comment", true, {
     description:
       "Post a report summary comment in the merge request (default: true). Disable with --no-summary-comment",
+  });
+
+  annotationsPath = Option.String("--annotations-path", {
+    description:
+      "Write a GitLab annotations file with a link to the report. " +
+      "Declare the same path in artifacts:reports:annotations to show the link on the job page",
   });
 
   gitlabToken = Option.String("--gitlab-token", {
@@ -160,7 +182,18 @@ export class GitlabGenerateCommand extends Command {
     // eslint-disable-next-line no-console
     console.log(`GitLab report URL: ${reportUrl}`);
 
-    if (this.summaryComment && result.summary && existsSync(join(config.output, "index.html"))) {
+    const hasReportEntryPoint = existsSync(join(config.output, "index.html"));
+    const { annotationsPath } = this;
+
+    if (annotationsPath && hasReportEntryPoint) {
+      // eslint-disable-next-line no-console
+      console.log(`Writing report link to ${annotationsPath}`);
+      await runGitlabOperation("  failed to write report link", () =>
+        writeJobAnnotations(resolve(cwd, annotationsPath), config.name, reportUrl),
+      );
+    }
+
+    if (this.summaryComment && result.summary && hasReportEntryPoint) {
       // eslint-disable-next-line no-console
       console.log("Posting report summary comment");
       if (!token) {

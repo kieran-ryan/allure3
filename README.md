@@ -114,6 +114,26 @@ npx allure generate <resultsDir>
 
 By default, this command produces an **Allure 3 Awesome** report. You can customize output settings, such as the destination directory, through the configuration file. If you prefer a **Classic** or **Allure 2-style** report, or need to disable certain plugins, these adjustments can also be made via configuration.
 
+### Generating Reports in GitLab CI
+
+Within a GitLab CI job, the `gitlab` command generates a report and prints its URL. Add `--annotations-path` to also link to the report from the job page, with no API token needed:
+
+```yaml
+allure-report:
+  script:
+    - npx allure gitlab --annotations-path=allure-annotations.json ./allure-results
+  artifacts:
+    when: always
+    paths:
+      - allure-report
+    reports:
+      annotations: allure-annotations.json
+```
+
+The link appears under **External links** in the job sidebar and is labelled with the report name. Use the same path in the command and in [`artifacts:reports:annotations`](https://docs.gitlab.com/ci/yaml/artifacts_reports/#artifactsreportsannotations).
+
+By default, the link opens the report from the job artifacts, which requires GitLab Pages to be available on your instance. If you publish the report elsewhere, pass its URL with `--history-base-url`.
+
 ### Viewing Reports
 
 To view a previously generated report locally, the `open` command serves it in your default browser:
