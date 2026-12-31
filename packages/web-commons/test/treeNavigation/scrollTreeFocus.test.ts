@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { computeTreeFocusScrollDelta, scrollFocusIntoView } from "../../src/treeNavigation/scrollTreeFocus.js";
 
@@ -153,6 +153,44 @@ describe("scrollFocusIntoView", () => {
       scrollFocusIntoView(target, { kind: "group" });
       // inset = 4 + 120 = 124; contentY = -100 - 0 + 300 = 200; scrollTop = max(0, 200 - 124) = 76
       expect(container.scrollTop).toBe(76);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("scrolls again when rows above the target get their real height after the scroll", async () => {
+    const { container, target, cleanup } = buildScrollContainer();
+    let contentTop = 1000;
+    container.getBoundingClientRect = () => rect(0, 400);
+    target.getBoundingClientRect = () => rect(contentTop - container.scrollTop, contentTop + 30 - container.scrollTop);
+
+    try {
+      scrollFocusIntoView(target, { kind: "leaf" });
+      expect(container.scrollTop).toBe(815);
+
+      contentTop = 2000;
+      await vi.waitFor(() => expect(container.scrollTop).toBe(1815));
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("leaves the scroll position to the user once the target is settled", async () => {
+    const { container, target, cleanup } = buildScrollContainer();
+    container.getBoundingClientRect = () => rect(0, 400);
+    target.getBoundingClientRect = () => rect(1000 - container.scrollTop, 1030 - container.scrollTop);
+
+    try {
+      scrollFocusIntoView(target, { kind: "leaf" });
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise(requestAnimationFrame);
+      }
+
+      container.scrollTop = 0;
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise(requestAnimationFrame);
+      }
+      expect(container.scrollTop).toBe(0);
     } finally {
       cleanup();
     }

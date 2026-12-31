@@ -167,6 +167,14 @@
   box-sizing: border-box;
 }
 
+// Large trees open faster when the browser skips the groups of results outside the viewport.
+// It's set on the groups, because thousands of skipped rows make scrolling slow.
+// Until a group is rendered, every title is expected to take one line, so a row is 33px high.
+.tree-content-leaves:not(.root) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--tree-content-rows) * 33px);
+}
+
 .tree-item-icon {
   align-self: flex-start;
   --tree-item-icon-bg: var(--color-status-unknown-bg);

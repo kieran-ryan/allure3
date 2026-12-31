@@ -56,6 +56,19 @@ describe("Tree", () => {
     expect(document.getElementById("leaf-30")).toBeNull();
   });
 
+  it("tells the browser how many rows to expect in a group with only results", () => {
+    const leaves = Array.from({ length: 31 }, (_, index) => leaf(`leaf-${index}`));
+
+    renderSuite(suite("parent", [], [suite("short", [leaf("a"), leaf("b")]), suite("paged", leaves)]));
+
+    const rows = screen
+      .getAllByTestId("tree-content")
+      .map((node) => node.style.getPropertyValue("--tree-content-rows"));
+
+    // the "Show more" button takes about a row
+    expect(rows).toEqual(["", "2", "31"]);
+  });
+
   it("reveals the next page without mounting rows beyond it", async () => {
     const leaves = Array.from({ length: 61 }, (_, index) => leaf(`leaf-${index}`));
 

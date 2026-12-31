@@ -136,6 +136,7 @@ export const Tree: FunctionalComponent<TreeProps> = ({
   const hasRenderableChildren = tree.trees.length > 0 || tree.leaves.length > 0;
   const contentClassName = cx({
     [styles["tree-content"]]: true,
+    [styles["tree-content-leaves"]]: hasOnlyLeafResults,
     [styles.root]: root && !canRenderHeader,
   });
   const treeClassName = cx(styles.tree, root && styles["tree-root"]);
@@ -198,6 +199,11 @@ export const Tree: FunctionalComponent<TreeProps> = ({
   const visibleTreeCount = Math.min(tree.trees.length, visibleCount);
   const visibleTrees = tree.trees.slice(0, visibleTreeCount);
   const visibleLeaves = tree.leaves.slice(0, Math.max(0, visibleCount - tree.trees.length));
+
+  const hasMore = visibleCount < totalChildren;
+  const contentStyle = hasOnlyLeafResults
+    ? { "--tree-content-rows": visibleLeaves.length + (hasMore ? 1 : 0) }
+    : undefined;
 
   const renderedSubtrees = visibleTrees.map((subTree) => (
     <Tree
@@ -268,10 +274,10 @@ export const Tree: FunctionalComponent<TreeProps> = ({
   ) : undefined;
 
   const treeContent = isOpened ? (
-    <div data-testid="tree-content" className={contentClassName}>
+    <div data-testid="tree-content" className={contentClassName} style={contentStyle}>
       {renderedSubtrees}
       {renderedLeaves}
-      {visibleCount < totalChildren && (
+      {hasMore && (
         <div className={styles["tree-show-more"]} data-testid="tree-show-more">
           <Button
             type="button"

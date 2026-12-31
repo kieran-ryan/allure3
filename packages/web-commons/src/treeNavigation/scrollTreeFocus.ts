@@ -96,6 +96,36 @@ const computeStickyInset = (scrollRoot: HTMLElement, baseInset: number): number 
   return total;
 };
 
+const maxSettleFrames = 30;
+const stableSettleFrames = 3;
+const settlingScrolls = new WeakMap<HTMLElement, number>();
+
+/** Groups skipped by `content-visibility` get their real height only after the scroll, and can push the target away. */
+const keepInViewUntilSettled = (target: HTMLElement, scrollRoot: HTMLElement, scroll: () => void) => {
+  cancelAnimationFrame(settlingScrolls.get(scrollRoot) ?? 0);
+
+  let previousTop = target.getBoundingClientRect().top;
+  let stableFrames = 0;
+  let frames = 0;
+
+  const settle = () => {
+    const { top } = target.getBoundingClientRect();
+
+    stableFrames = Math.abs(top - previousTop) > 1 ? 0 : stableFrames + 1;
+
+    if (!target.isConnected || stableFrames === stableSettleFrames || ++frames > maxSettleFrames) {
+      settlingScrolls.delete(scrollRoot);
+      return;
+    }
+
+    scroll();
+    previousTop = target.getBoundingClientRect().top;
+    settlingScrolls.set(scrollRoot, requestAnimationFrame(settle));
+  };
+
+  settlingScrolls.set(scrollRoot, requestAnimationFrame(settle));
+};
+
 export const scrollFocusIntoView = (
   target: HTMLElement,
   options?: { containerAttribute?: string; kind?: TreeNavNodeKind; inset?: number },
@@ -104,9 +134,14 @@ export const scrollFocusIntoView = (
   const scrollRoot = findFocusScrollRoot(target, containerAttribute);
 
   if (scrollRoot) {
-    const inset = computeStickyInset(scrollRoot, options?.inset ?? 4);
+    const scroll = () => {
+      const inset = computeStickyInset(scrollRoot, options?.inset ?? 4);
 
-    scrollTreeFocusIntoView(target, scrollRoot, options?.kind, inset);
+      scrollTreeFocusIntoView(target, scrollRoot, options?.kind, inset);
+    };
+
+    scroll();
+    keepInViewUntilSettled(target, scrollRoot, scroll);
     return;
   }
 
