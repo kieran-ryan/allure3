@@ -57,6 +57,7 @@ The plugin accepts the following options:
 | `ci`           | CI data which will be rendered in the report                                                                                                                | `{ type: "github" \| "jenkins", url: string, name: string }` | `undefined`                   |
 | `groupBy`      | Grouping tests by labels or combining labels. By default, tests are grouped using the `titlePath` provided by the test framework. | `string`                                                      | `[]`(Grouping by `titlepath`) |
 | `appendTitlePath`| Special marker for `groupBy`. Forces a final grouping by `titlePath` after all label-based groups.                                                          | `boolean`                                                    | `false`                       |
+| `treeExpansion` | Which suites in the test tree are open when the report is first opened. | `"collapsed" \| "expand_failed_only" \| "expanded"` | `"expand_failed_only"` |
 | `stepTreeExpansion` | Default expansion policy for step trees in test details. | `"collapsed" \| "expand_failed_only" \| "expanded"` | `"expand_failed_only"` |
 | `defaultTab` | Tab to open in the Report section, including when that tab is empty. | `"results" \| "qualityGate" \| "categories" \| "resolutionCategories" \| "globalAttachments" \| "globalErrors"` | Automatic |
 | `defaultSortBy` | Default sort order for the test tree. Accepted values: `order,asc`, `order,desc`, `duration,asc`, `duration,desc`, `name,asc`, `name,desc`, `status,asc`, `status,desc`. User's manual selection is preserved in `localStorage` and takes priority over this value. | `string` | `order,asc` |
@@ -99,6 +100,30 @@ export default defineConfig({
 ```
 
 The user's last selected sort order is always preserved in `localStorage`, so once a user changes the sort manually, their preference takes priority over the configured default.
+
+### Test tree expansion
+
+Use `treeExpansion` to control which suites are open in the test tree:
+
+- `collapsed` - all suites are collapsed by default
+- `expand_failed_only` - only suites with failed or broken tests are expanded by default
+- `expanded` - all suites are expanded by default
+
+```ts
+import { defineConfig } from "allure";
+
+export default defineConfig({
+  plugins: {
+    awesome: {
+      options: {
+        treeExpansion: "collapsed",
+      },
+    },
+  },
+});
+```
+
+Suites that a reader opens or closes by hand keep their state in `localStorage`.
 
 ### Step tree expansion
 

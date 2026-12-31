@@ -1,11 +1,5 @@
-import type { Statistic } from "@allurereport/core-api";
-
+import { isTreeGroupOpenedByDefault } from "../subtreeExpansion.js";
 import type { EnvTreeSection, FlatTreeNode, FlattenTreeInput, FlattenVisibleTreeOptions } from "./types.js";
-
-const isFailedOrBrokenNode = (statistic?: Statistic) =>
-  statistic === undefined || Boolean(statistic?.failed || statistic?.broken);
-
-const getDefaultOpenedState = (statistic?: Statistic, root = false) => root || isFailedOrBrokenNode(statistic);
 
 const isNodeOpened = (
   nodeId: string,
@@ -25,9 +19,14 @@ const toFocusId = (nodeId: string, idPrefix?: string) => (idPrefix ? `${idPrefix
 const resolveGroupOpened = (
   tree: FlattenTreeInput,
   collapsedTrees: ReadonlySet<string>,
-  options: { root?: boolean; idPrefix?: string; isGroupOpened?: FlattenVisibleTreeOptions["isGroupOpened"] },
+  options: {
+    root?: boolean;
+    idPrefix?: string;
+    isGroupOpened?: FlattenVisibleTreeOptions["isGroupOpened"];
+    treeExpansion?: FlattenVisibleTreeOptions["treeExpansion"];
+  },
 ) => {
-  const defaultOpened = getDefaultOpenedState(tree.statistic, Boolean(options.root));
+  const defaultOpened = Boolean(options.root) || isTreeGroupOpenedByDefault(tree.statistic, options.treeExpansion);
   const scopedId = toFocusId(tree.nodeId, options.idPrefix);
 
   if (options.isGroupOpened) {
@@ -46,11 +45,12 @@ const flattenTreeNode = (
     parentId?: string;
     idPrefix?: string;
     isGroupOpened?: FlattenVisibleTreeOptions["isGroupOpened"];
+    treeExpansion?: FlattenVisibleTreeOptions["treeExpansion"];
   },
 ): FlatTreeNode[] => {
   const result: FlatTreeNode[] = [];
   const { idPrefix } = options;
-  const defaultOpened = getDefaultOpenedState(tree.statistic, Boolean(options.root));
+  const defaultOpened = Boolean(options.root) || isTreeGroupOpenedByDefault(tree.statistic, options.treeExpansion);
   const isOpened = resolveGroupOpened(tree, collapsedTrees, options);
   const hasChildren = hasTreeChildren(tree);
   const showHeader = Boolean(tree.name) && hasChildren;
@@ -84,6 +84,7 @@ const flattenTreeNode = (
           parentId: parentFocusId,
           idPrefix,
           isGroupOpened: options.isGroupOpened,
+          treeExpansion: options.treeExpansion,
         }),
       );
     }
@@ -106,6 +107,7 @@ const flattenEnvSection = (
   section: EnvTreeSection,
   collapsedTrees: ReadonlySet<string>,
   isGroupOpened?: FlattenVisibleTreeOptions["isGroupOpened"],
+  treeExpansion?: FlattenVisibleTreeOptions["treeExpansion"],
 ): FlatTreeNode[] => {
   const envFocusId = `env:${section.id}`;
   const result: FlatTreeNode[] = [
@@ -126,6 +128,7 @@ const flattenEnvSection = (
         parentId: envFocusId,
         idPrefix: `${section.id}:`,
         isGroupOpened,
+        treeExpansion,
       }),
     );
   }
@@ -134,7 +137,7 @@ const flattenEnvSection = (
 };
 
 export const flattenVisibleTree = (options: FlattenVisibleTreeOptions): FlatTreeNode[] => {
-  const { collapsedTrees, isGroupOpened, tree, rootStatistic, isRoot, envSections } = options;
+  const { collapsedTrees, isGroupOpened, treeExpansion, tree, rootStatistic, isRoot, envSections } = options;
 
   if (envSections?.length) {
     return envSections.flatMap((section) => {
@@ -142,7 +145,7 @@ export const flattenVisibleTree = (options: FlattenVisibleTreeOptions): FlatTree
         return [];
       }
 
-      return flattenEnvSection(section, collapsedTrees, isGroupOpened);
+      return flattenEnvSection(section, collapsedTrees, isGroupOpened, treeExpansion);
     });
   }
 
@@ -154,6 +157,7 @@ export const flattenVisibleTree = (options: FlattenVisibleTreeOptions): FlatTree
     root: isRoot ?? true,
     parentId: undefined,
     isGroupOpened,
+    treeExpansion,
     ...(rootStatistic ? { root: isRoot ?? true } : {}),
   });
 };

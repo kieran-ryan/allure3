@@ -13,6 +13,7 @@ import { currentFinalTrId } from "@/stores/testResults";
 import {
   collapsedTrees,
   filteredTree,
+  getTreeExpansion,
   isTreeOpened,
   noTests,
   noTestsFound,
@@ -147,6 +148,7 @@ export const TreeList = () => {
                 toggleTree={toggleTree}
                 onSubtreeToggle={setSubtreeState}
                 isGroupOpened={isTreeOpened}
+                treeExpansion={getTreeExpansion()}
                 navigateTo={treeNavigateTo}
                 tree={treeLocalizer(filteredTree.value[soleId])}
                 statusFilter={currentTreeStatus}
@@ -171,6 +173,7 @@ export const TreeList = () => {
                 toggleTree={toggleTree}
                 onSubtreeToggle={setSubtreeState}
                 isGroupOpened={isTreeOpened}
+                treeExpansion={getTreeExpansion()}
                 navigateTo={treeNavigateTo}
                 tree={treeLocalizer(currentTree)}
                 statusFilter={currentTreeStatus}
@@ -234,6 +237,7 @@ export const TreeList = () => {
                         toggleTree={toggleTree}
                         onSubtreeToggle={setSubtreeState}
                         isGroupOpened={isTreeOpened}
+                        treeExpansion={getTreeExpansion()}
                         statusFilter={currentTreeStatus}
                         navigateTo={treeNavigateTo}
                         tree={treeLocalizer(value)}

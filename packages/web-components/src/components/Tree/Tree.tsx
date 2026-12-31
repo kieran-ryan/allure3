@@ -8,9 +8,11 @@ import {
   hasExpandableTreeChildren,
   isSubtreeExpandedAll,
   isSubtreeFirstLevelOnlyOpened,
+  isTreeGroupOpenedByDefault,
   type SubtreeNodeState,
   type SubtreeToggleAction,
   type SubtreeToggleState,
+  type TreeExpansion,
 } from "@allurereport/web-commons";
 import cx from "clsx";
 import type { FunctionalComponent } from "preact";
@@ -43,6 +45,8 @@ interface TreeProps {
   focusIdPrefix?: string;
   /** When set, must match keyboard navigation open state (e.g. awesome `isTreeOpened`). */
   isGroupOpened?: (scopedNodeId: string, openedByDefault: boolean) => boolean;
+  /** Which groups are open until the user toggles them. Failed and broken ones by default. */
+  treeExpansion?: TreeExpansion;
   showMoreLabel?: string;
   /** Labels of the subtree toggle by the action of the next click, they are shown in the tooltip of the toggle. */
   subtreeToggleLabels?: Record<SubtreeToggleAction, string>;
@@ -65,11 +69,6 @@ const subtreeContainsFocus = (
 
   return tree.trees.some((subTree) => subtreeContainsFocus(subTree, focusedId, toScopedId));
 };
-
-const isFailedOrBrokenNode = (statistic?: Statistic) =>
-  statistic === undefined || Boolean(statistic?.failed || statistic?.broken);
-
-const getDefaultOpenedState = (statistic?: Statistic, root = false) => root || isFailedOrBrokenNode(statistic);
 
 const isNodeOpened = (nodeId: string, collapsedTrees: Set<string>, defaultOpened: boolean) =>
   collapsedTrees.has(nodeId) ? !defaultOpened : defaultOpened;
@@ -98,19 +97,20 @@ export const Tree: FunctionalComponent<TreeProps> = ({
   focusedId,
   focusIdPrefix,
   isGroupOpened,
+  treeExpansion,
   navigateTo,
   showMoreLabel = "Show more",
   subtreeToggleLabels,
 }) => {
   const rootNodeId = tree.nodeId as string;
   const toScopedId = (nodeId: string) => (focusIdPrefix ? `${focusIdPrefix}${nodeId}` : nodeId);
-  const defaultOpened = getDefaultOpenedState(statistic, Boolean(root));
+  const defaultOpened = Boolean(root) || isTreeGroupOpenedByDefault(statistic, treeExpansion);
   const resolveIsOpened = (scopedId: string, openedByDefault: boolean) =>
     isGroupOpened ? isGroupOpened(scopedId, openedByDefault) : isNodeOpened(scopedId, collapsedTrees, openedByDefault);
   const isOpened = resolveIsOpened(toScopedId(rootNodeId), defaultOpened);
   const hasChildren = hasTreeChildren(tree);
   const hasOnlyLeafResults = hasTreeOnlyLeafResults(tree);
-  const expandableSubtreeNodes = hasChildren ? collectExpandableSubtreeNodes(tree) : [];
+  const expandableSubtreeNodes = hasChildren ? collectExpandableSubtreeNodes(tree, treeExpansion) : [];
   const [lastSubtreeToggle, setLastSubtreeToggle] = useState<SubtreeToggleState | null>(null);
   const isSubtreeCollapsedAll = !resolveIsOpened(toScopedId(rootNodeId), defaultOpened);
   const isSubtreeFirstLevelOnly = isSubtreeFirstLevelOnlyOpened(
@@ -214,6 +214,7 @@ export const Tree: FunctionalComponent<TreeProps> = ({
       focusedId={focusedId}
       focusIdPrefix={focusIdPrefix}
       isGroupOpened={isGroupOpened}
+      treeExpansion={treeExpansion}
       navigateTo={navigateTo}
       showMoreLabel={showMoreLabel}
       subtreeToggleLabels={subtreeToggleLabels}

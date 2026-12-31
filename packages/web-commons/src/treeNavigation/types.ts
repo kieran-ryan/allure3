@@ -1,5 +1,7 @@
 import type { Statistic } from "@allurereport/core-api";
 
+import type { TreeExpansion } from "../subtreeExpansion.js";
+
 export type TreeNavNodeKind = "env" | "group" | "leaf";
 
 export type FlatTreeNode = {
@@ -34,6 +36,8 @@ export type FlattenVisibleTreeOptions = {
   collapsedTrees: ReadonlySet<string>;
   /** When set, must match report tree open state (e.g. awesome `isTreeOpened`). */
   isGroupOpened?: (scopedNodeId: string, openedByDefault: boolean) => boolean;
+  /** Must match the `treeExpansion` of the report tree. */
+  treeExpansion?: TreeExpansion;
   tree?: FlattenTreeInput;
   rootStatistic?: Statistic;
   isRoot?: boolean;

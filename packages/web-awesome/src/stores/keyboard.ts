@@ -1,5 +1,6 @@
 import {
   flattenVisibleTree,
+  isTreeGroupOpenedByDefault,
   moveFocus,
   router,
   type FlatTreeNode,
@@ -21,6 +22,7 @@ import {
   collapsedTrees,
   expandedTrees,
   filteredTree,
+  getTreeExpansion,
   isTreeOpened,
   noTests,
   noTestsFound,
@@ -207,6 +209,7 @@ const flattenTreeForKeyboard = (options: {
   return flattenVisibleTree({
     collapsedTrees: collapsedTrees.value,
     isGroupOpened: (scopedNodeId, openedByDefault) => isTreeOpened(scopedNodeId, openedByDefault),
+    treeExpansion: getTreeExpansion(),
     ...options,
   });
 };
@@ -298,7 +301,7 @@ effect(() => {
 
 const openTree = (tree: RecursiveTree, prefix: string | undefined) => {
   const scopedId = prefix ? `${prefix}${tree.nodeId}` : tree.nodeId;
-  const openedByDefault = !tree.statistic || Boolean(tree.statistic.failed || tree.statistic.broken);
+  const openedByDefault = isTreeGroupOpenedByDefault(tree.statistic, getTreeExpansion());
   const isOpen = openedByDefault ? !collapsedTrees.peek().has(scopedId) : expandedTrees.peek().has(scopedId);
 
   if (!isOpen) {

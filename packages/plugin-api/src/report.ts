@@ -28,6 +28,8 @@ export const REPORT_ROOT_TAB = {
 
 export type ReportRootTabId = (typeof REPORT_ROOT_TAB)[keyof typeof REPORT_ROOT_TAB];
 
+export type TreeExpansion = "collapsed" | "expand_failed_only" | "expanded";
+
 export type StepTreeExpansion = "collapsed" | "expand_failed_only" | "expanded";
 
 export type ReportRunSummary = {
@@ -74,6 +76,7 @@ export type ReportOptions = {
   runSummaryByEnv?: Record<string, ReportRunSummary>;
   /** Only an explicit false lets the viewer skip environment group requests. */
   hasEnvGroups?: boolean;
+  treeExpansion?: TreeExpansion;
   stepTreeExpansion?: StepTreeExpansion;
   defaultSortBy?: string;
   overviewHref?: string;

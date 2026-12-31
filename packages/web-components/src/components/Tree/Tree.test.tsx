@@ -56,6 +56,19 @@ describe("Tree", () => {
     expect(document.getElementById("leaf-30")).toBeNull();
   });
 
+  it("starts failed groups collapsed when treeExpansion is collapsed", () => {
+    const tree = suite("root", [], [suite("failed suite", [leaf("leaf-0")])]);
+    const props = { tree, collapsedTrees: new Set<string>(), toggleTree: vi.fn(), navigateTo: vi.fn(), root: true };
+    const { rerender } = render(<Tree {...props} />);
+
+    expect(screen.queryAllByTestId("tree-leaf")).toHaveLength(1);
+
+    rerender(<Tree {...props} treeExpansion="collapsed" />);
+
+    expect(screen.getByText("failed suite")).toBeTruthy();
+    expect(screen.queryAllByTestId("tree-leaf")).toHaveLength(0);
+  });
+
   it("reveals the next page without mounting rows beyond it", async () => {
     const leaves = Array.from({ length: 61 }, (_, index) => leaf(`leaf-${index}`));
 

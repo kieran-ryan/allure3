@@ -50,7 +50,14 @@ import {
 } from "@/stores/testResultOverviewNav";
 import { currentFinalTrId, testResultNavStore } from "@/stores/testResults";
 import { getTestResultTabForTestResultId, navigateToTestResultTabById, TEST_RESULT_TAB } from "@/stores/testResultTabs";
-import { filteredTree, isTreeOpened, setSubtreeState, setTreeOpened, toggleTree } from "@/stores/tree";
+import {
+  filteredTree,
+  getTreeExpansion,
+  isTreeOpened,
+  setSubtreeState,
+  setTreeOpened,
+  toggleTree,
+} from "@/stores/tree";
 
 const isTestResultRoute = computed(
   () => testResultRoute.value.matches || Boolean(rootTabRoute.value.params.testResultId),
@@ -305,7 +312,7 @@ export const setFocusedSubtreeToggleState = (state: SubtreeToggleState) => {
 
   const focusIdPrefix = envId ? getTreeFocusIdPrefix(envId) : undefined;
   const toScopedId = (nodeId: string) => (focusIdPrefix ? `${focusIdPrefix}${nodeId}` : nodeId);
-  const expandableSubtreeNodes = collectExpandableSubtreeNodes(groupTree);
+  const expandableSubtreeNodes = collectExpandableSubtreeNodes(groupTree, getTreeExpansion());
 
   setSubtreeState(expandableSubtreeNodes, state, toScopedId);
 };
@@ -363,7 +370,7 @@ export const cycleFocusedSubtreeToggle = () => {
 
   const focusIdPrefix = envId ? getTreeFocusIdPrefix(envId) : undefined;
   const toScopedId = (nodeId: string) => (focusIdPrefix ? `${focusIdPrefix}${nodeId}` : nodeId);
-  const expandableSubtreeNodes = collectExpandableSubtreeNodes(groupTree);
+  const expandableSubtreeNodes = collectExpandableSubtreeNodes(groupTree, getTreeExpansion());
   const isOpened = (nodeId: string, openedByDefault: boolean) => isTreeOpened(toScopedId(nodeId), openedByDefault);
   const { nextState, nextLastToggle } = resolveNextSubtreeToggleState(
     expandableSubtreeNodes,

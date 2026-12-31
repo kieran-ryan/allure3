@@ -1,9 +1,9 @@
 import * as reportData from "@allurereport/web-commons";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { fetchEnvStats, statsByEnvStore } from "../../src/stores";
 import { collapsedEnvironments, currentEnvironment, environmentsStore } from "../../src/stores/env";
-import { flatTree, treeFocusId } from "../../src/stores/keyboard";
+import { flatTree, revealTreeNode, treeFocusId } from "../../src/stores/keyboard";
 import { collapseAllChildrenFromFocus, expandAllChildrenFromFocus } from "../../src/stores/keyboardActions";
 import { searchIndexesStore } from "../../src/stores/search";
 import {
@@ -122,6 +122,53 @@ describe("focused tree shortcuts", () => {
     expect(collapsedEnvironments.value).toEqual(["env-b"]);
     expect(expandedTrees.value).toEqual(new Set(["env-a:env-a-passed"]));
     expect(collapsedTrees.value).toEqual(new Set(["env-a:env-a-nested"]));
+  });
+});
+
+describe("treeExpansion option", () => {
+  const useExpansion = (treeExpansion?: string) => {
+    (globalThis as any).allureReportOptions = { treeExpansion };
+    setEnvironments(["env-a"]);
+  };
+  const openGroups = () =>
+    flatTree.value.filter((node) => node.kind === "group" && node.isExpanded).map((node) => node.id);
+
+  afterEach(() => {
+    delete (globalThis as any).allureReportOptions;
+  });
+
+  it.for([
+    { treeExpansion: undefined, opened: ["env-a-failed", "env-a-nested"] },
+    { treeExpansion: "expand_failed_only", opened: ["env-a-failed", "env-a-nested"] },
+    { treeExpansion: "collapsed", opened: [] },
+    { treeExpansion: "expanded", opened: ["env-a-failed", "env-a-nested", "env-a-passed"] },
+  ])("opens the expected groups for $treeExpansion", ({ treeExpansion, opened }) => {
+    useExpansion(treeExpansion);
+
+    expect(openGroups()).toEqual(opened);
+    expect(allTreesCollapsed.value).toBe(opened.length === 0);
+    expect(allTreesExpanded.value).toBe(opened.length === 3);
+  });
+
+  it("expands every group and returns to the collapsed default", () => {
+    useExpansion("collapsed");
+
+    setAllTreesOpened(true);
+    expect(allTreesExpanded.value).toBe(true);
+    expect(openGroups()).toHaveLength(3);
+    expect(canResetTreesToDefault.value).toBe(true);
+
+    resetTreesToDefault();
+    expect(openGroups()).toEqual([]);
+    expect(expandedTrees.value).toEqual(new Set());
+  });
+
+  it("opens only the groups leading to a revealed node", () => {
+    useExpansion("collapsed");
+
+    revealTreeNode("env-a-leaf-2");
+
+    expect(openGroups()).toEqual(["env-a-failed", "env-a-nested"]);
   });
 });
 

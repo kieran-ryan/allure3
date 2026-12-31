@@ -1,6 +1,9 @@
 import type { Statistic } from "@allurereport/core-api";
+import type { TreeExpansion } from "@allurereport/plugin-api";
 
 import type { SubtreeNodeState, SubtreeToggleState } from "./treeSubtreeToggle.js";
+
+export type { TreeExpansion };
 
 export type ExpandableTreeNode = {
   nodeId: string;
@@ -12,12 +15,28 @@ export type ExpandableTreeNode = {
 const isFailedOrBrokenNode = (statistic?: Statistic) =>
   statistic === undefined || Boolean(statistic?.failed || statistic?.broken);
 
-const getDefaultOpenedState = (statistic?: Statistic, root = false) => root || isFailedOrBrokenNode(statistic);
+export const isTreeGroupOpenedByDefault = (
+  statistic?: Statistic,
+  expansion: TreeExpansion = "expand_failed_only",
+): boolean => {
+  if (expansion === "expanded") {
+    return true;
+  }
+
+  if (expansion === "collapsed") {
+    return false;
+  }
+
+  return isFailedOrBrokenNode(statistic);
+};
 
 export const hasExpandableTreeChildren = (tree: ExpandableTreeNode) => tree.trees.length > 0 || tree.leaves.length > 0;
 
 /** All group nodes in a subtree (root first), with default open state — matches report tree header toggle. */
-export const collectExpandableSubtreeNodes = (tree: ExpandableTreeNode): SubtreeNodeState[] => {
+export const collectExpandableSubtreeNodes = (
+  tree: ExpandableTreeNode,
+  expansion?: TreeExpansion,
+): SubtreeNodeState[] => {
   const nodes: SubtreeNodeState[] = [];
   const stack: { tree: ExpandableTreeNode; isRoot: boolean }[] = [{ tree, isRoot: true }];
 
@@ -29,7 +48,7 @@ export const collectExpandableSubtreeNodes = (tree: ExpandableTreeNode): Subtree
 
     nodes.push({
       id: current.tree.nodeId,
-      openedByDefault: getDefaultOpenedState(current.tree.statistic),
+      openedByDefault: isTreeGroupOpenedByDefault(current.tree.statistic, expansion),
       isRoot: current.isRoot,
     });
     current.tree.trees.forEach((nestedSubtree) => stack.push({ tree: nestedSubtree, isRoot: false }));

@@ -5,6 +5,7 @@ import {
   collectExpandableSubtreeNodes,
   errorMessageFromUnknown,
   fetchReportJsonData,
+  getReportOptions,
   getReportStorageKey,
   loadFromLocalStorage,
   readLocalStorage,
@@ -14,7 +15,7 @@ import {
 } from "@allurereport/web-commons";
 import { batch, computed, effect, signal } from "@preact/signals";
 import type { ReportRecursiveTree as RecursiveTree } from "types";
-import type { ReportTree, ReportTreeGroup } from "types";
+import type { ReportOptions, ReportTree, ReportTreeGroup, TreeExpansion } from "types";
 
 import type { StoreSignalState } from "@/stores/types";
 import { getResolutionStatus, summarizeTestResults } from "@/utils/statuses";
@@ -26,6 +27,8 @@ import { fetchEnvSearchIndexes, resetSearchIndexes, searchIndexesStore, searchNo
 import { reportStatsStore, statsByEnvStore } from "./stats";
 import { treeNonQueryFilters, treeQueryFilterValue } from "./treeFilters/store";
 import { sortBy } from "./treeSort";
+
+export const getTreeExpansion = (): TreeExpansion | undefined => getReportOptions<ReportOptions>()?.treeExpansion;
 
 export const treeStore = signal<StoreSignalState<Record<string, ReportTree>>>({
   loading: true,
@@ -418,7 +421,7 @@ const renderedEnvTrees = computed(() => {
 
 const expandableTreeNodes = computed<SubtreeNodeState[]>(() =>
   renderedEnvTrees.value.flatMap(({ envId, tree, hasSection }) =>
-    collectExpandableSubtreeNodes(tree).map((node) => ({
+    collectExpandableSubtreeNodes(tree, getTreeExpansion()).map((node) => ({
       ...rootOpenedByDefault(node),
       id: hasSection ? `${envId}:${node.id}` : node.id,
     })),

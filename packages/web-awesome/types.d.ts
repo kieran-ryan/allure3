@@ -21,4 +21,5 @@ export type {
   ReportTreeGroup,
   ReportTreeLeaf,
   StepTreeExpansion,
+  TreeExpansion,
 } from "@allurereport/plugin-api";
